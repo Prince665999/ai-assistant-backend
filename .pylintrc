@@ -1,0 +1,26 @@
+[MASTER]
+ignore=tests,venv,.venv,alembic
+extension-pkg-allow-list=
+    pydantic
+
+[MESSAGES CONTROL]
+disable=
+    C0111,  # missing-docstring
+    R0903,  # too-few-public-methods
+    R0201,  # no-self-use
+    W0613,  # unused-argument
+    C0103,  # invalid-name
+    W0622,  # redefined-builtin
+
+[FORMAT]
+max-line-length=88
+indent-string='    '
+
+[DESIGN]
+max-args=10
+max-attributes=15
+max-locals=20
+max-statements=50
+
+[VARIABLES]
+dummy-variables-rgx=_$|dummy
