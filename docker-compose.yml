@@ -1,0 +1,97 @@
+version: '3.8'
+
+services:
+  # ============================================
+  # YOUR BACKEND APP
+  # ============================================
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nexus-ai-backend
+    ports:
+      - "8000:8000"  # Maps port 8000 on your computer to port 8000 in container
+    volumes:
+      - ./app:/app/app  # Live code reloading
+      - ./logs:/app/logs
+    environment:
+      - DATABASE_URL=postgresql://nexus_user:nexus_password@postgres:5432/nexus_ai
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexus-network
+
+  # ============================================
+  # POSTGRESQL DATABASE
+  # ============================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: nexus-ai-postgres
+    environment:
+      - POSTGRES_USER=nexus_user
+      - POSTGRES_PASSWORD=nexus_password
+      - POSTGRES_DB=nexus_ai
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data  # Persist data even after container stops
+    networks:
+      - nexus-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================
+  # REDIS - For Caching
+  # ============================================
+  redis:
+    image: redis:7-alpine
+    container_name: nexus-ai-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - nexus-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================
+  # QDRANT - Vector Database for RAG
+  # ============================================
+  qdrant:
+    image: qdrant/qdrant:v1.7.4
+    container_name: nexus-ai-qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - nexus-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:6333/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+# ============================================
+# VOLUMES - Persistent Storage
+# ============================================
+volumes:
+  postgres_data:
+  redis_data:
+  qdrant_data:
+
+# ============================================
+# NETWORK - So containers can talk to each other
+# ============================================
+networks:
+  nexus-network:
+    driver: bridge
